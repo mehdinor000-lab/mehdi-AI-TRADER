@@ -1,1 +1,101 @@
+Python
+
+import os
+import json
+import time
+import urllib.request
+import urllib.parse
+
+TOKEN = os.getenv("TELEGRAM_TOKEN")
+
+if not TOKEN:
+    raise RuntimeError("TELEGRAM_TOKEN is not set")
+
+BASE = f"https://api.telegram.org/bot{TOKEN}/"
+
+paused = False
+offset = 0
+
+def api(method, data=None):
+    url = BASE + method
+    body = urllib.parse.urlencode(data or {}).encode()
+    req = urllib.request.Request(url, data=body)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode())
+
+def send(chat_id, text):
+    api("sendMessage", {"chat_id": chat_id, "text": text})
+
+def price(symbol):
+    url = "https://api.binance.com/api/v3/ticker/price?symbol=" + symbol
+    with urllib.request.urlopen(url, timeout=15) as r:
+        data = json.loads(r.read().decode())
+    return data["price"]
+
+def handle(chat_id, command):
+    global paused
+
+    if command == "/start":
+        send(chat_id, "سلام! به MEHDI AI TRADER خوش آمدی.\nبرای راهنما /help را بزن.")
+
+    elif command == "/help":
+        send(chat_id, "/status وضعیت ربات\n/price قیمت بیت کوین\n/signal تحلیل آزمایشی\n/markets بازارها\n/pause توقف\n/resume ادامه")
+
+    elif command == "/status":
+        send(chat_id, "ربات فعال است." if not paused else "ربات متوقف است.")
+
+    elif command == "/price":
+        try:
+            btc = price("BTCUSDT")
+            eth = price("ETHUSDT")
+            send(chat_id, f"قیمت لحظه‌ای بازار:\nBTC: {btc} USDT\nETH: {eth} USDT")
+        except Exception:
+            send(chat_id, "دریافت قیمت ناموفق بود. دوباره تلاش کن.")
+
+    elif command == "/markets":
+        send(chat_id, "بازارهای تحت بررسی:\nBitcoin\nEthereum\nGold\nForex")
+
+    elif command == "/signal":
+        send(chat_id, "سیگنال آزمایشی:\nبرای تحلیل معتبر، داده‌های بازار باید بررسی شوند.\nفعلاً هیچ سفارش معاملاتی صادر نمی‌شود.")
+
+    elif command == "/pause":
+        paused = True
+        send(chat_id, "ربات متوقف شد.")
+
+    elif command == "/resume":
+        paused = False
+        send(chat_id, "ربات دوباره فعال شد.")
+
+    elif command == "/settings":
+        send(chat_id, "تنظیمات ربات در نسخه‌های بعدی اضافه می‌شود.")
+
+    else:
+        send(chat_id, "دستور نامعتبر است. /help را بزن.")
+
+def main():
+    global offset
+    print("MEHDI AI TRADER started")
+
+    while True:
+        try:
+            result = api("getUpdates", {
+                "offset": offset,
+                "timeout": 25
+            })
+
+            for update in result.get("result", []):
+                offset = update["update_id"] + 1
+                message = update.get("message", {})
+                chat = message.get("chat", {})
+                text = message.get("text", "")
+
+                if chat and text.startswith("/"):
+                    handle(chat["id"], text.split()[0].split("@")[0])
+
+        except Exception as error:
+            print("Error:", error)
+            time.sleep(5)
+
+if __name__ == "__main__":
+    main()
 
