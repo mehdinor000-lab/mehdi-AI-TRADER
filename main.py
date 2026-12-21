@@ -72,6 +72,23 @@ def handle(chat_id, command):
     else:
         send(chat_id, "دستور نامعتبر است. /help را بزن.")
 
+from threading import Thread
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+class PingHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"OK")
+    def log_message(self, *args):
+        pass
+
+def run_server():
+    port = int(os.environ.get("PORT", 10000))
+    HTTPServer(("0.0.0.0", port), PingHandler).serve_forever()
+
+Thread(target=run_server, daemon=True).start()
+
 def main():
     global offset
     print("MEHDI AI TRADER started")
