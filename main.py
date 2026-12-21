@@ -27,7 +27,7 @@ def send(chat_id, text):
     api("sendMessage", {"chat_id": chat_id, "text": text})
 
 def price(symbol):
-    url = "https://api.binance.com/api/v3/ticker/price?symbol=" + symbol
+    url = "https://data-api.binance.vision/api/v3/ticker/price?symbol=" + symbol
     with urllib.request.urlopen(url, timeout=15) as r:
         data = json.loads(r.read().decode())
     return data["price"]
