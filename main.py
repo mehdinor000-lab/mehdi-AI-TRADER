@@ -32,7 +32,37 @@ def price(symbol):
         data = json.loads(r.read().decode())
     return data["price"]
 
-def handle(chat_id, command):
+def get_klines(symbol="BTCUSDT", interval="1h", limit=60):
+    url = (
+        "https://data-api.binance.vision/api/v3/klines"
+        f"?symbol={symbol}&interval={interval}&limit={limit}"
+    )
+    req = urllib.request.Request(url)
+    with urllib.request.urlopen(req, timeout=15) as r:
+        data = json.loads(r.read().decode())
+    return [float(k[4]) for k in data]
+
+def sma(values, n):
+    return sum(values[-n:]) / n
+
+def analyze(symbol="BTCUSDT"):
+    closes = get_klines(symbol)
+    fast = sma(closes, 10)
+    slow = sma(closes, 50)
+    last = closes[-1]
+    if fast > slow:
+        trend = "صعودی"
+    elif fast < slow:
+        trend = "نزولی"
+    else:
+        trend = "خنثی"
+    return (
+        f"{symbol}\n"
+        f"قیمت: {last:,.2f}\n"
+        f"میانگین ۱۰ ساعته: {fast:,.2f}\n"
+        f"میانگین ۵۰ ساعته: {slow:,.2f}\n"
+        f"روند کوتاه‌مدت: {trend}"
+    ) handle(chat_id, command):
     global paused
 
     if command == "/start":
